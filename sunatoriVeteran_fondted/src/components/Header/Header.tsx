@@ -38,7 +38,7 @@ const Header: React.FC<HeaderProps> = ({ transparent, theme, toggleTheme }) => {
       <div className={styles.content}>
         <div className={styles.left}>
           <Link to={PAGES.HOME} style={{ textDecoration: 'none' }}>
-            <h1 className={styles.textLogo}>VETERAN.UA</h1>
+            <h1 className={styles.textLogo}>BOOKVETERAN.UA</h1>
             <span className={styles.textSubtitle}>Санаторії для захисників</span>
           </Link>
         </div>

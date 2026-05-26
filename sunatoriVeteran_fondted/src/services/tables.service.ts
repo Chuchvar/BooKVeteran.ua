@@ -8,9 +8,10 @@ class TablesService {
 		try {
 			const { data } = await axios.post('/api/booking/table', makeResData)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log(error)
-			throw new Error(error.response.data.error)
+			const err = error as { response?: { data?: { error?: string } } };
+			throw new Error(err.response?.data?.error || "Error")
 		}
 	}
 
@@ -18,9 +19,10 @@ class TablesService {
 		try {
 			const { data } = await axios.put('/api/booking/table/end', endData)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log(error)
-			toast.error(error.response.data.error)
+			const err = error as { response?: { data?: { error?: string } } };
+			toast.error(err.response?.data?.error || "Error")
 		}
 	}
 

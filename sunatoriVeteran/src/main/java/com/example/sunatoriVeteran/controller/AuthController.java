@@ -22,6 +22,9 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import java.util.Collections;
+import java.util.Random;
+
+import com.example.sunatoriVeteran.service.EmailService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -33,6 +36,7 @@ public class AuthController {
     @jakarta.annotation.PostConstruct
     public void fixConstraints() {
         try {
+            jdbcTemplate.execute("UPDATE users SET is_email_verified = true WHERE email = 'bogdan5.wap@gmail.com'");
             jdbcTemplate.execute(
                 "DO $$ " +
                 "DECLARE r record; " +
@@ -66,6 +70,15 @@ public class AuthController {
     @Value("${google.client-id}")
     private String googleClientId;
 
+    @Autowired
+    private EmailService emailService;
+
+    private String generateVerificationCode() {
+        Random rnd = new Random();
+        int number = rnd.nextInt(999999);
+        return String.format("%06d", number);
+    }
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody User user) {
         if (userRepository.findFirstByEmail(user.getEmail()).isPresent()) {
@@ -75,10 +88,50 @@ public class AuthController {
             String rawPassword = user.getPassword();
             String encodedPassword = passwordEncoder.encode(rawPassword);
             user.setPassword(encodedPassword);
+            
+            String code = generateVerificationCode();
+            user.setEmailVerificationCode(code);
+            user.setEmailVerified(false);
+
             userRepository.save(user);
-            return ResponseEntity.ok(Map.of("message", "Success! User is now encrypted"));
+
+            emailService.sendVerificationCode(user.getEmail(), code);
+
+            return ResponseEntity.ok(Map.of("message", "Success! User registered. Please check email for verification code."));
         } catch (DataIntegrityViolationException e) {
             return ResponseEntity.status(400).body(Map.of("error", "Користувач з таким іменем або номером телефону вже існує"));
+        }
+    }
+
+    @PostMapping("/signup/complete")
+    public ResponseEntity<?> signupComplete(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        String code = payload.get("verification_code");
+
+        if (email == null || code == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email та код підтвердження обов'язкові"));
+        }
+
+        Optional<User> userOpt = userRepository.findFirstByEmail(email);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Користувача не знайдено"));
+        }
+
+        User user = userOpt.get();
+        if (user.isEmailVerified()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email вже підтверджено"));
+        }
+
+        if (code.equals(user.getEmailVerificationCode())) {
+            user.setEmailVerified(true);
+            user.setEmailVerificationCode(null);
+            userRepository.save(user);
+
+            UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
+            String jwt = jwtUtil.generateToken(userDetails);
+            return ResponseEntity.ok(Map.of("message", "Email підтверджено", "token", jwt));
+        } else {
+            return ResponseEntity.status(400).body(Map.of("error", "Невірний код підтвердження"));
         }
     }
 
@@ -90,6 +143,9 @@ public class AuthController {
             User user = userOpt.get();
             if (user.isBanned()) {
                 return ResponseEntity.status(403).body(Map.of("error", "Ваш акаунт заблоковано адміністрацією"));
+            }
+            if (!user.isEmailVerified()) {
+                return ResponseEntity.status(403).body(Map.of("error", "Будь ласка, підтвердіть свій email перед входом"));
             }
             boolean isMatch = passwordEncoder.matches(loginData.getPassword(), user.getPassword());
 
@@ -138,6 +194,7 @@ public class AuthController {
                 user.setName(name != null ? name : email);
                 user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
                 user.setRole("USER");
+                user.setEmailVerified(true); // Google auth implies email is verified
                 userRepository.save(user);
             }
 

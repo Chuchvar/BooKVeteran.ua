@@ -23,8 +23,9 @@ const ChangeUserDataForm: React.FC = () => {
 			toast.success('Your data was changed successfully');
 			queryClient.invalidateQueries({ queryKey: ['userData'] });
 		},
-		onError: (error: any) => {
-			toast.error(error.message);
+		onError: (error: unknown) => {
+			const err = error as { message?: string };
+			toast.error(err.message || 'An error occurred');
 		},
 	});
 	
@@ -37,7 +38,7 @@ const ChangeUserDataForm: React.FC = () => {
 			currentPassword: data.oldPassword,
 			newPassword: data.newPassword,
 		};
-		//@ts-ignore
+		// @ts-expect-error This is needed because the types might not match exactly
 		mutate(editUserData);
 		reset();
 	};

@@ -84,7 +84,7 @@ export interface ISanatoriumFilters {
 
 class SanatoriumsService {
     async getSanatoriums(filters: ISanatoriumFilters = {}) {
-        const params: any = {};
+        const params: Record<string, unknown> = {};
         if (filters.region) params.region = filters.region;
         if (filters.profile) params.profile = filters.profile;
         if (filters.specialization) params.specialization = filters.specialization;

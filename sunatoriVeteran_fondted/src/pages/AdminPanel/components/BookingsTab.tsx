@@ -15,7 +15,7 @@ const BookingsTab: React.FC = () => {
     const [rejectingBookingId, setRejectingBookingId] = useState<number | null>(null);
     const [rejectReason, setRejectReason] = useState('');
     const [rejectPredefinedReason, setRejectPredefinedReason] = useState('');
-    const [historyUser, setHistoryUser] = useState<any>(null);
+    const [historyUser, setHistoryUser] = useState<Record<string, unknown> | null>(null);
 
     const { data: bookings, isLoading: isBookingsLoading } = useQuery({
         queryKey: ['allBookings'],
@@ -25,7 +25,7 @@ const BookingsTab: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('');
 
-    const filteredBookings = bookings?.filter((b: any) => {
+    const filteredBookings = bookings?.filter((b: Record<string, unknown>) => {
         const matchesSearch = 
             b.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
             b.user?.email?.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -45,7 +45,7 @@ const BookingsTab: React.FC = () => {
             setRejectPredefinedReason('');
             queryClient.invalidateQueries({ queryKey: ['allBookings'] });
         },
-        onError: (error: any) => toast.error(`Помилка: ${error.message}`),
+        onError: (error: Error) => toast.error(`Помилка: ${error.message}`),
     });
 
     const toggleBanMutation = useMutation({
@@ -58,7 +58,7 @@ const BookingsTab: React.FC = () => {
             }
             queryClient.invalidateQueries({ queryKey: ['allBookings'] });
         },
-        onError: (error: any) => toast.error(`Помилка: ${error.message}`),
+        onError: (error: Error) => toast.error(`Помилка: ${error.message}`),
     });
 
     const handleViewDocument = async (bookingId: number) => {
@@ -75,6 +75,7 @@ const BookingsTab: React.FC = () => {
             link.remove();
             window.URL.revokeObjectURL(url);
         } catch (error) {
+            console.error(error);
             toast.error('Не вдалося завантажити документ');
         }
     };
@@ -146,7 +147,7 @@ const BookingsTab: React.FC = () => {
                         </thead>
                         <tbody>
                             {filteredBookings?.length > 0 ? (
-                                filteredBookings.map((booking: any) => (
+                                filteredBookings.map((booking: Record<string, unknown>) => (
                                     <tr key={booking.id}>
                                         <td 
                                             style={{ cursor: 'pointer' }}
@@ -317,16 +318,59 @@ const BookingsTab: React.FC = () => {
                             </button>
                         </div>
                         
-                        <div style={{ background: '#f5f5f5', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
-                            <p><strong>Email:</strong> {historyUser.email}</p>
-                            <p><strong>Телефон:</strong> {historyUser.phone || 'Не вказано'}</p>
-                            {historyUser.banned && <p style={{ color: '#c62828', fontWeight: 'bold', marginTop: '10px' }}>⚠️ Цей акаунт наразі заблокований.</p>}
+                        <div style={{ 
+                            display: 'flex', 
+                            gap: '20px', 
+                            background: 'var(--bg-color)', 
+                            border: '1px solid var(--border-color)', 
+                            padding: '20px', 
+                            borderRadius: '12px', 
+                            marginBottom: '25px',
+                            alignItems: 'center'
+                        }}>
+                            {historyUser.photoPath ? (
+                                <img 
+                                    src={`http://localhost:8080/${historyUser.photoPath.replace(/\\/g, '/').replace(/^\//, '')}`} 
+                                    alt="Аватар" 
+                                    style={{ width: '80px', height: '80px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary-color)' }}
+                                />
+                            ) : (
+                                <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--input-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '30px', color: 'var(--text-muted)' }}>
+                                    👤
+                                </div>
+                            )}
+                            <div style={{ flex: 1, color: 'var(--text-main)', fontSize: '15px' }}>
+                                <p style={{ margin: '0 0 8px 0', fontSize: '20px', fontWeight: 'bold', fontFamily: "'Cormorant Garamond', serif" }}>
+                                    {historyUser.name}
+                                </p>
+                                <p style={{ margin: '0 0 5px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    ✉️ {historyUser.email}
+                                </p>
+                                <p style={{ margin: '0 0 5px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    📱 {historyUser.phone || 'Не вказано'}
+                                </p>
+                                {historyUser.documentPath && (
+                                    <a 
+                                        href={`http://localhost:8080/${historyUser.documentPath.replace(/\\/g, '/').replace(/^\//, '')}`} 
+                                        target="_blank" 
+                                        rel="noreferrer" 
+                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '10px', background: 'var(--primary-color)', color: 'white', padding: '6px 12px', borderRadius: '20px', textDecoration: 'none', fontSize: '13px', fontWeight: 'bold' }}
+                                    >
+                                        📄 Документ ветерана
+                                    </a>
+                                )}
+                            </div>
+                            {historyUser.banned && (
+                                <div style={{ padding: '10px 15px', background: '#ffebee', color: '#c62828', borderRadius: '8px', fontWeight: 'bold', border: '1px solid #ffcdd2', textAlign: 'center' }}>
+                                    ⚠️ Заблокований
+                                </div>
+                            )}
                         </div>
 
                         <h4 style={{ marginBottom: '10px' }}>Історія заявок</h4>
                         <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                            {bookings?.filter((b: any) => b.user?.id === historyUser.id).length > 0 ? (
-                                bookings?.filter((b: any) => b.user?.id === historyUser.id).map((b: any) => (
+                            {bookings?.filter((b: Record<string, unknown>) => (b.user as Record<string, unknown>)?.id === historyUser.id).length > 0 ? (
+                                bookings?.filter((b: Record<string, unknown>) => (b.user as Record<string, unknown>)?.id === historyUser.id).map((b: Record<string, unknown>) => (
                                     <div key={b.id} style={{ borderBottom: '1px solid #eee', padding: '10px 0' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
                                             <strong>{b.sanatorium?.name}</strong>

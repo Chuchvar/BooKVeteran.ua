@@ -6,7 +6,7 @@ const instance = axios.create({
 });
 
 instance.interceptors.request.use((config) => {
-  const token = window.localStorage.getItem("jwt");
+  const token = window.localStorage.getItem("jwt") || window.sessionStorage.getItem("jwt");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

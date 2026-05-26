@@ -9,9 +9,10 @@ class BookingService {
                 },
             });
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error creating booking:', error);
-            throw new Error(error.response?.data?.error || 'Помилка при створенні заявки');
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка при створенні заявки');
         }
     }
 
@@ -19,7 +20,7 @@ class BookingService {
         try {
             const { data } = await axios.get('/api/user/bookings');
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error fetching bookings:', error);
             throw error;
         }
@@ -29,7 +30,7 @@ class BookingService {
         try {
             const { data } = await axios.get('/api/bookings/all');
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error fetching all bookings:', error);
             throw error;
         }
@@ -41,9 +42,10 @@ class BookingService {
                 params: { status, reason }
             });
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error updating booking status:', error);
-            throw new Error(error.response?.data?.error || 'Помилка при оновленні статусу');
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка при оновленні статусу');
         }
     }
 
@@ -51,9 +53,10 @@ class BookingService {
         try {
             const { data } = await axios.put(`/api/bookings/${id}/pay`);
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error paying booking:', error);
-            throw new Error(error.response?.data?.error || 'Помилка при оплаті');
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка при оплаті');
         }
     }
 }

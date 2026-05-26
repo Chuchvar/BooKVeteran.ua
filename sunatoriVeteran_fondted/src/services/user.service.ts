@@ -7,9 +7,10 @@ class UserService {
                 params: { banned }
             });
             return data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error toggling ban status:', error);
-            throw new Error(error.response?.data?.error || 'Помилка при зміні статусу блокування');
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка при зміні статусу блокування');
         }
     }
 }

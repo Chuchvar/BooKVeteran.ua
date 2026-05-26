@@ -219,4 +219,22 @@ public class SupportController {
             return ResponseEntity.ok(Map.of("message", "Чат закрито"));
         }).orElse(ResponseEntity.notFound().build());
     }
+
+    // Видалити чат (ADMIN)
+    @DeleteMapping("/chats/{chatId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteChat(@PathVariable Long chatId) {
+        try {
+            // First delete all messages associated with the chat
+            List<SupportMessage> messages = messageRepository.findByChatIdOrderByCreatedAtAsc(chatId);
+            messageRepository.deleteAll(messages);
+            
+            // Then delete the chat itself
+            chatRepository.deleteById(chatId);
+            
+            return ResponseEntity.ok(Map.of("message", "Чат успішно видалено"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Помилка при видаленні чату: " + e.getMessage()));
+        }
+    }
 }

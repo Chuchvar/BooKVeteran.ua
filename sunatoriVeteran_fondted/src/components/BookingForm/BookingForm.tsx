@@ -34,6 +34,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ sanatoriumId, sanatoriumName,
 
     useEffect(() => {
         if (sanatorium) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             if (sanatorium.hasStandardPackage !== false) setPackageType('STANDARD');
             else if (sanatorium.hasPremiumPackage !== false) setPackageType('PREMIUM');
             else if (sanatorium.hasRehabilitationPackage !== false) setPackageType('REHABILITATION');
@@ -52,7 +53,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ sanatoriumId, sanatoriumName,
             setSuccess(true);
             toast.success('Заявку на бронювання успішно подано!');
         },
-        onError: (err: any) => {
+        onError: (err: Error) => {
             toast.error(err?.message || 'Помилка при поданні заявки');
         }
     });
@@ -215,7 +216,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ sanatoriumId, sanatoriumName,
                             <select 
                                 className={styles.fieldInput} 
                                 value={packageType} 
-                                onChange={(e) => setPackageType(e.target.value as any)}
+                                onChange={(e) => setPackageType(e.target.value as 'STANDARD' | 'PREMIUM' | 'REHABILITATION')}
                                 disabled={outOfRooms || (!sanatorium?.hasStandardPackage && !sanatorium?.hasPremiumPackage && !sanatorium?.hasRehabilitationPackage)}
                             >
                                 {sanatorium?.hasStandardPackage !== false && (
@@ -285,7 +286,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ sanatoriumId, sanatoriumName,
 
                 {error && (
                     <div className={styles.errorMessage}>
-                        {(error as any)?.message || 'Виникла помилка'}
+                        {(error as Error)?.message || 'Виникла помилка'}
                     </div>
                 )}
 

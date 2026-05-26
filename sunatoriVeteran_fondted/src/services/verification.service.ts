@@ -10,8 +10,9 @@ class VerificationService {
                 },
             });
             return data;
-        } catch (error: any) {
-            throw new Error(error.response?.data?.error || 'Помилка відправки верифікації');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка відправки верифікації');
         }
     }
 
@@ -19,8 +20,9 @@ class VerificationService {
         try {
             const { data } = await axios.get('/api/admin/verifications');
             return data;
-        } catch (error: any) {
-            throw new Error(error.response?.data?.error || 'Помилка отримання заявок');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка отримання заявок');
         }
     }
 
@@ -30,8 +32,9 @@ class VerificationService {
                 params: { status, message }
             });
             return data;
-        } catch (error: any) {
-            throw new Error(error.response?.data?.error || 'Помилка оновлення статусу');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { error?: string } } };
+            throw new Error(err.response?.data?.error || 'Помилка оновлення статусу');
         }
     }
 }

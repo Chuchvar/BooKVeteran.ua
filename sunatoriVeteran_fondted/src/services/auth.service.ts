@@ -3,25 +3,26 @@ import axios from '../utils/axios'
 
 class AuthService {
 
-    async signup(user: any) {
+    async signup(user: IUser) {
         try {
             // Тепер запит піде на твій комп'ютер через глобальний axios
-            const { data } = await axios.post<any>(
+            const { data } = await axios.post<IUser>(
                 '/api/auth/signup',
                 user
             )
             return data
-        } catch (error: any) {
-            console.error('Signup error:', error.response?.data || error.message)
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: unknown }, message?: string };
+            console.error('Signup error:', err.response?.data || err.message)
             throw error
         }
     }
 
-	async signupComplete(verificationCode: string) {
+	async signupComplete(email: string, verificationCode: string) {
 		try {
 			const { data } = await axios.post(
 				'/api/auth/signup/complete',
-				{ verification_code: verificationCode }
+				{ email, verification_code: verificationCode }
 			)
 
 			if (data.token) {
@@ -30,10 +31,11 @@ class AuthService {
 
 			console.log(data)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
+			const err = error as { response?: { data?: unknown }, message?: string };
 			console.error(
 				'Signup complete error:',
-				error.response?.data || error.message
+				err.response?.data || err.message
 			)
 			throw error
 		}
@@ -48,7 +50,7 @@ class AuthService {
 	}
 
 	async googleLogin(credential: string) {
-		const { data } = await axios.post<any>(
+		const { data } = await axios.post<{ token: string }>(
 			'/api/auth/google',
 			{ credential }
 		)
@@ -59,9 +61,10 @@ class AuthService {
 		try {
 			const { data } = await axios.put('/api/user', formData)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log(error)
-			throw new Error(error.response.data.error)
+			const err = error as { response?: { data?: { error?: string } } };
+			throw new Error(err.response?.data?.error || "Error")
 		}
 	}
 

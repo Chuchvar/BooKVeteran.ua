@@ -14,6 +14,18 @@ import { CiBookmarkCheck, CiUser, CiCircleCheck } from 'react-icons/ci'
 import avatar from '../../assets/profile/user-avatar.png'
 import styles from './Profile.module.scss'
 
+interface IBookingData {
+    id: number;
+    sanatorium?: { name?: string; region?: string; };
+    status: string;
+    checkInDate: string;
+    checkOutDate: string;
+    message?: string;
+    totalPrice?: number;
+    packageType?: string;
+    rejectionReason?: string;
+}
+
 const Profile: React.FC = () => {
 	const [section, setSection] = useState(1)
 	const navigate = useNavigate()
@@ -49,7 +61,7 @@ const Profile: React.FC = () => {
 			try {
 				const response = await axios.get('/api/user/photo', { responseType: 'blob' })
 				return URL.createObjectURL(response.data)
-			} catch(e) {
+			} catch {
 				return null
 			}
 		},
@@ -79,8 +91,9 @@ const Profile: React.FC = () => {
 			setPhoto(null)
 			setDocument(null)
 		},
-		onError: (err: any) => {
-			toast.error(err?.message || 'Помилка при відправці документів')
+		onError: (err: unknown) => {
+			const error = err as { message?: string };
+			toast.error(error?.message || 'Помилка при відправці документів')
 		}
 	})
 
@@ -116,8 +129,9 @@ const Profile: React.FC = () => {
 			setCardCvv('')
 			setIsSimulatingPayment(false)
 		},
-		onError: (err: any) => {
-			toast.error(err?.message || 'Помилка при оплаті')
+		onError: (err: unknown) => {
+			const error = err as { message?: string };
+			toast.error(error?.message || 'Помилка при оплаті')
 			setIsSimulatingPayment(false)
 		}
 	})
@@ -247,7 +261,7 @@ const Profile: React.FC = () => {
 									<div className={styles.info__right}>
 										<button 
 											style={{
-												background: 'linear-gradient(135deg, #0d47a1, #00897b, #1565c0)', 
+												background: 'linear-gradient(135deg, #0a5c5f, #0d7377, #14a3a8)', 
 												color: 'white', 
 												border: 'none', 
 												padding: '10px 20px', 
@@ -270,7 +284,7 @@ const Profile: React.FC = () => {
 							<p className={styles.welcome}>Мої заявки</p>
 							<div className={styles.bookingsList}>
 								{userBookings && userBookings.length > 0 ? (
-									userBookings.map((booking: any) => (
+									userBookings.map((booking: IBookingData) => (
 										<div className={styles.bookingCard} key={booking.id}>
 											<div className={styles.bookingHeader}>
 												<h4 className={styles.bookingSanatorium}>
@@ -334,11 +348,11 @@ const Profile: React.FC = () => {
 																</div>
 																<div style={{ display: 'flex', gap: '10px' }}>
 																	<button type="button" onClick={() => setPayingBookingId(null)} disabled={isSimulatingPayment} style={{ flex: 1, padding: '10px', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', background: 'white' }}>Скасувати</button>
-																	<button type="submit" disabled={isSimulatingPayment} style={{ flex: 2, padding: '10px', border: 'none', borderRadius: '4px', cursor: 'pointer', background: 'linear-gradient(135deg, #00897b, #0d47a1)', color: 'white', fontWeight: 'bold' }}>{isSimulatingPayment ? 'Обробка платежу...' : `Оплатити ${booking.totalPrice} ₴`}</button>
+																	<button type="submit" disabled={isSimulatingPayment} style={{ flex: 2, padding: '10px', border: 'none', borderRadius: '4px', cursor: 'pointer', background: 'linear-gradient(135deg, #0a5c5f, #0d7377)', color: 'white', fontWeight: 'bold' }}>{isSimulatingPayment ? 'Обробка платежу...' : `Оплатити ${booking.totalPrice} ₴`}</button>
 																</div>
 															</form>
 														) : (
-															<button onClick={() => setPayingBookingId(booking.id)} style={{ background: 'linear-gradient(135deg, #00897b, #0d47a1)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px', width: '100%' }}>💳 Оплатити {booking.totalPrice} ₴</button>
+															<button onClick={() => setPayingBookingId(booking.id)} style={{ background: 'linear-gradient(135deg, #0a5c5f, #0d7377)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px', width: '100%' }}>💳 Оплатити {booking.totalPrice} ₴</button>
 														)}
 													</div>
 												)}

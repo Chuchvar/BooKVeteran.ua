@@ -36,6 +36,12 @@ const SanatoriumReviews: React.FC<SanatoriumReviewsProps> = ({ sanatoriumId }) =
         createReviewMutation.mutate();
     };
 
+    const [filterRating, setFilterRating] = useState<number | null>(null);
+
+    const filteredReviews = reviews 
+        ? (filterRating ? reviews.filter((r: IReview) => r.rating === filterRating) : reviews)
+        : [];
+
     return (
         <div className={styles.reviewsContainer}>
             <h3 className={styles.title}>Відгуки та оцінки</h3>
@@ -81,11 +87,20 @@ const SanatoriumReviews: React.FC<SanatoriumReviewsProps> = ({ sanatoriumId }) =
                 </div>
             )}
 
+            <div className={styles.filterBar}>
+                <button onClick={() => setFilterRating(null)} className={!filterRating ? styles.activeFilter : ''}>Всі</button>
+                {[5, 4, 3, 2, 1].map(stars => (
+                    <button key={stars} onClick={() => setFilterRating(stars)} className={filterRating === stars ? styles.activeFilter : ''}>
+                        {stars}★
+                    </button>
+                ))}
+            </div>
+
             <div className={styles.reviewsList}>
                 {isLoading ? (
                     <p>Завантаження відгуків...</p>
-                ) : reviews && reviews.length > 0 ? (
-                    reviews.map((review: IReview) => (
+                ) : filteredReviews.length > 0 ? (
+                    filteredReviews.map((review: IReview) => (
                         <div key={review.id} className={styles.reviewCard}>
                             <div className={styles.reviewHeader}>
                                 <strong>{review.userName}</strong>
@@ -98,7 +113,9 @@ const SanatoriumReviews: React.FC<SanatoriumReviewsProps> = ({ sanatoriumId }) =
                         </div>
                     ))
                 ) : (
-                    <p className={styles.empty}>Поки що немає відгуків. Будьте першим!</p>
+                    <p className={styles.empty}>
+                        {filterRating ? 'Немає відгуків з такою оцінкою.' : 'Поки що немає відгуків. Будьте першим!'}
+                    </p>
                 )}
             </div>
         </div>

@@ -54,6 +54,10 @@ class SupportService {
     async closeChat(chatId: number): Promise<void> {
         await axios.put(`/api/support/chats/${chatId}/close`);
     }
+
+    async deleteChat(chatId: number): Promise<void> {
+        await axios.delete(`/api/support/chats/${chatId}`);
+    }
 }
 
 export const supportService = new SupportService();

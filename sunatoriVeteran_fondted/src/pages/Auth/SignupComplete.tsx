@@ -7,12 +7,17 @@ import { useNavigate } from "react-router-dom";
 import { authService } from "../../services/auth.service";
 import style from "./Auth.module.scss";
 import { CircularProgress } from "@mui/material";
+import { FaEnvelopeOpenText } from "react-icons/fa";
 
 interface IVerification {
   verification_code: string;
 }
 
-export const SignupComplete: React.FC = () => {
+interface SignupCompleteProps {
+  email: string;
+}
+
+export const SignupComplete: React.FC<SignupCompleteProps> = ({ email }) => {
   const navigate = useNavigate();
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -37,20 +42,20 @@ export const SignupComplete: React.FC = () => {
 
   const {
     handleSubmit,
-    formState: { errors },
   } = useForm<IVerification>();
 
   const { mutate } = useMutation({
     mutationKey: ["verifySignup"],
-    mutationFn: (data: { verification_code: string }) =>
-      authService.signupComplete(data.verification_code),
+    mutationFn: (data: { email: string, verification_code: string }) =>
+      authService.signupComplete(data.email, data.verification_code),
     onSuccess(data) {
-      toast.success("Account created successfully");
+      toast.success("Account created and verified successfully");
       window.localStorage.setItem("jwt", data.token);
       navigate("/");
     },
-    onError(error: any) {
-      toast.error(error.response?.data?.error || "An error occurred");
+    onError(error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      toast.error(err.response?.data?.error || "An error occurred");
     },
     onSettled() {
       setLoading(false);
@@ -62,7 +67,7 @@ export const SignupComplete: React.FC = () => {
       toast.error("Verification code must be exactly 6 digits");
       return;
     }
-    mutate({ verification_code: code });
+    mutate({ email, verification_code: code });
   };
 
   const handleKeyDown = (
@@ -84,7 +89,14 @@ export const SignupComplete: React.FC = () => {
 
   return (
     <div className={style.complete}>
-      <h1>Confirm Sign Up</h1>
+      <div className={style.iconWrapper}>
+        <FaEnvelopeOpenText className={style.icon} />
+      </div>
+      <h1>Check your Email</h1>
+      <p className={style.subtitle}>
+        Ми надіслали 6-значний код на <br />
+        <strong>{email}</strong>
+      </p>
 
       <form className={style.form} onSubmit={handleSubmit(onSubmit)}>
         <div className={style.inputs_row}>
@@ -100,27 +112,13 @@ export const SignupComplete: React.FC = () => {
               }}
             />
           ))}
-          {errors.verification_code && (
-            <span>{errors.verification_code.message}</span>
-          )}
         </div>
 
-        <button type="submit" disabled={loading || code.length !== 6}>
+        <button type="submit" className={style.submitCodeBtn} disabled={loading || code.length !== 6}>
           {loading ? (
-            <CircularProgress size="30px" sx={{ color: "#fff" }} />
+            <CircularProgress size="24px" sx={{ color: "#fff" }} />
           ) : (
-            <svg
-              width="24"
-              height="24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
+            "Verify Account"
           )}
         </button>
       </form>

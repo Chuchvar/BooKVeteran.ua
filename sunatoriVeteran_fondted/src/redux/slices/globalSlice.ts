@@ -2,8 +2,7 @@ import { createSlice } from "@reduxjs/toolkit"
 
 
 
-type GlobalInitialState = {
-}
+type GlobalInitialState = Record<string, unknown>;
   
 const initialState: GlobalInitialState = {
 
@@ -17,5 +16,5 @@ const globalSlice = createSlice({
        
     }
 })
-export const {} = globalSlice.actions
+export const actions = globalSlice.actions
 export default globalSlice.reducer

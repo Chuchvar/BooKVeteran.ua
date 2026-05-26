@@ -7,9 +7,10 @@ class RoomService {
 		try {
 			const { data } = await axios.post('/api/booking/room', makeResData)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log(error)
-			throw new Error(error.response.data.error)
+			const err = error as { response?: { data?: { error?: string } } };
+			throw new Error(err.response?.data?.error || "Error")
 		}
 	}
 
@@ -17,8 +18,9 @@ class RoomService {
 		try {
 			const { data } = await axios.post('/api/room/reviews', feedbackData)
 			return data
-		} catch (error: any) {
-			if (error.response && error.response.status === 409) {
+		} catch (error: unknown) {
+			const err = error as { response?: { status?: number } };
+			if (err.response && err.response.status === 409) {
 				throw new Error('Feedback already exists for this room.')
 			}
 		}
@@ -28,7 +30,7 @@ class RoomService {
 		try {
 			const { data } = await axios.get(`api/room/${type}/reviews`)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log('Error during getting room feedbacks')
 			throw error
 		}
@@ -38,7 +40,7 @@ class RoomService {
 		try {
 			const { data } = await axios.post(`api/room/available`, formData)
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log('Error during getting free rooms')
 			throw error
 		}
@@ -48,7 +50,7 @@ class RoomService {
 		try {
 			const { data } = await axios.put('/api/booking/cancel', cancelData )
 			return data
-		} catch (error: any) {
+		} catch {
 			console.log('Error during canceling booking')
 			throw new Error('Error during cancelling booking')
 		}
@@ -58,7 +60,7 @@ class RoomService {
 		try {
 			const { data } = await axios.put('/api/booking/room/extend', expandData )
 			return data
-		} catch (error: any) {
+		} catch {
 			console.log('Error during expanding booking')
 			throw new Error('Error during expanding booking')
 		}
@@ -68,7 +70,7 @@ class RoomService {
 		try {
 			const { data } = await axios.put('/api/booking/room/services', addServicesData )
 			return data
-		} catch (error: any) {
+		} catch {
 			console.log('Error during adding services')
 			throw new Error('Error during adding services')
 		}
@@ -78,7 +80,7 @@ class RoomService {
 		try {
 			const { data } = await axios.get('/api/user/bookings')
 			return data
-		} catch (error: any) {
+		} catch (error: unknown) {
 			console.log(error)
 			throw error
 		}

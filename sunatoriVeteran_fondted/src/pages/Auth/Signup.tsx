@@ -10,25 +10,27 @@ import { authService } from "../../services/auth.service";
 import type { IUser } from "../../types/user.type";
 import SignupComplete from "./SignupComplete";
 import { PAGES } from "../../constants/url.constants";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 declare global {
   interface Window {
-    google?: any;
+    google?: unknown;
   }
 }
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const Signup: React.FC = () => {
-  const [complete] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
   const [isChecked, setIsChecked] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const navigation = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
-    reset,
     setValue,
   } = useForm<IUser>({ reValidateMode: "onSubmit" });
 
@@ -38,21 +40,23 @@ const Signup: React.FC = () => {
     onMutate() {
       setIsLoading(true);
     },
-    onSuccess() {
-      navigation(PAGES.LOGIN);
-      reset();
+    onSuccess(data, variables) {
+      setRegisteredEmail(variables.email);
+      setComplete(true);
+      toast.success(data.message || "Успішна реєстрація! Перевірте email.");
     },
-    onError(error: any) {
-      const message = error.response?.data?.error || "Помилка мережі або CORS";
+    onError(error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      const message = err.response?.data?.error || "Помилка мережі або CORS";
       toast.error(message);
-      console.error("Деталі помилки:", error);
+      console.error("Деталі помилки:", err);
     },
     onSettled() {
       setIsLoading(false);
     },
   });
 
-  const handleGoogleCallback = async (response: any) => {
+  const handleGoogleCallback = async (response: { credential?: string }) => {
     try {
       setIsLoading(true);
       const data = await authService.googleLogin(response.credential);
@@ -61,8 +65,9 @@ const Signup: React.FC = () => {
       }
       toast.success("Реєстрація через Google успішна!");
       navigation(PAGES.PROFILE);
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || "Помилка реєстрації через Google");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
+      toast.error(err.response?.data?.error || "Помилка реєстрації через Google");
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +86,7 @@ const Signup: React.FC = () => {
         });
         window.google.accounts.id.renderButton(
           document.getElementById('google-signin-btn-signup'),
-          { theme: 'outline', size: 'large', width: '100%', text: 'signup_with' }
+          { theme: 'filled_black', size: 'large', type: 'standard', shape: 'pill', text: 'signup_with' }
         );
       }
     };
@@ -89,6 +94,7 @@ const Signup: React.FC = () => {
     return () => {
       document.body.removeChild(script);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleCheckboxChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -107,7 +113,7 @@ const Signup: React.FC = () => {
         <div className={style.left}></div>
         <div className={style.right}>
           {complete ? (
-            <SignupComplete />
+            <SignupComplete email={registeredEmail} />
           ) : (
             <>
               <div className={style.backButton}>
@@ -221,12 +227,15 @@ const Signup: React.FC = () => {
                       })}
                       className={style.input_field}
                       placeholder=" "
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                     />
 
                     <label htmlFor="password" className={style.label}>
                       Password
                     </label>
+                    <div className={style.eye_icon} onClick={() => setShowPassword(!showPassword)}>
+                      {showPassword ? <FaEyeSlash /> : <FaEye />}
+                    </div>
                   </div>
                   <p className={style.error}>
                     {errors.password ? errors.password.message : ""}

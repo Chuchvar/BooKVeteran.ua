@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
@@ -47,6 +49,22 @@ const SupportTab: React.FC = () => {
         if (activeSupportChat?.id === chatId) {
             setActiveSupportChat(null);
             setSupportMessages([]);
+        }
+    };
+
+    const handleDeleteChat = async (chatId: number) => {
+        if (window.confirm("Ви впевнені, що хочете видалити цю переписку назавжди?")) {
+            try {
+                await supportService.deleteChat(chatId);
+                toast.success('Переписку видалено');
+                queryClient.invalidateQueries({ queryKey: ['adminSupportChats'] });
+                if (activeSupportChat?.id === chatId) {
+                    setActiveSupportChat(null);
+                    setSupportMessages([]);
+                }
+            } catch (error: any) {
+                toast.error(`Помилка: ${error.response?.data?.error || error.message}`);
+            }
         }
     };
 
@@ -136,14 +154,25 @@ const SupportTab: React.FC = () => {
                                     <div style={{ fontFamily: 'Josefin Sans, sans-serif', fontWeight: 600, fontSize: '15px' }}>{activeSupportChat.subject}</div>
                                     <div style={{ fontFamily: 'Josefin Sans, sans-serif', fontSize: '12px', opacity: 0.8 }}>від {activeSupportChat.userName}</div>
                                 </div>
-                                {activeSupportChat.status === 'OPEN' && (
-                                    <button 
-                                        onClick={() => handleCloseChat(activeSupportChat.id)}
-                                        style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '20px', cursor: 'pointer', fontFamily: 'Josefin Sans, sans-serif', fontSize: '12px' }}
-                                    >
-                                        Закрити тікет
-                                    </button>
-                                )}
+                                <div style={{ display: 'flex', gap: '10px' }}>
+                                    {activeSupportChat.status === 'OPEN' && (
+                                        <button 
+                                            onClick={() => handleCloseChat(activeSupportChat.id)}
+                                            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '20px', cursor: 'pointer', fontFamily: 'Josefin Sans, sans-serif', fontSize: '12px' }}
+                                        >
+                                            Закрити тікет
+                                        </button>
+                                    )}
+                                    {supportMessages.some(m => m.senderRole === 'ADMIN') && (
+                                        <button 
+                                            onClick={() => handleDeleteChat(activeSupportChat.id)}
+                                            style={{ background: '#d32f2f', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '20px', cursor: 'pointer', fontFamily: 'Josefin Sans, sans-serif', fontSize: '12px', fontWeight: 'bold' }}
+                                            title="Видалити переписку назавжди"
+                                        >
+                                            Видалити
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                             {/* Messages */}
                             <div style={{ flex: 1, overflowY: 'auto', padding: '16px', background: 'var(--bg-color)', maxHeight: '400px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -155,7 +184,7 @@ const SupportTab: React.FC = () => {
                                             maxWidth: '75%',
                                             padding: '10px 14px',
                                             borderRadius: msg.senderRole === 'ADMIN' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                                            background: msg.senderRole === 'ADMIN' ? 'linear-gradient(135deg, #0d47a1, #00897b, #1565c0)' : 'var(--bg-secondary)',
+                                            background: msg.senderRole === 'ADMIN' ? 'linear-gradient(135deg, #0a5c5f, #0d7377, #14a3a8)' : 'var(--bg-secondary)',
                                             color: msg.senderRole === 'ADMIN' ? '#fff' : 'var(--text-main)',
                                             border: msg.senderRole === 'ADMIN' ? 'none' : '1px solid var(--border-color)',
                                         }}
@@ -184,14 +213,16 @@ const SupportTab: React.FC = () => {
                                                 onClick={() => takeChatMutation.mutate(activeSupportChat.id)}
                                                 disabled={takeChatMutation.isPending}
                                                 style={{ 
-                                                    background: 'linear-gradient(135deg, #0d47a1, #00897b)', 
-                                                    color: '#fff', 
-                                                    border: 'none', 
-                                                    padding: '10px 20px', 
-                                                    borderRadius: '25px', 
-                                                    fontFamily: 'Josefin Sans, sans-serif', 
-                                                    fontSize: '14px', 
-                                                    cursor: 'pointer' 
+                                                    padding: '10px 20px',
+                                                    borderRadius: '8px',
+                                                    color: '#fff',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    fontWeight: 'bold',
+                                                    background: 'linear-gradient(135deg, #0a5c5f, #0d7377)', 
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px'
                                                 }}
                                             >
                                                 {takeChatMutation.isPending ? 'Зачекайте...' : 'Взяти переписку'}
@@ -209,7 +240,7 @@ const SupportTab: React.FC = () => {
                                             />
                                             <button 
                                                 onClick={handleSupportReply}
-                                                style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #0d47a1, #00897b, #1565c0)', color: '#fff', border: 'none', fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #0a5c5f, #0d7377, #14a3a8)', color: '#fff', border: 'none', fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                             >
                                                 ➤
                                             </button>

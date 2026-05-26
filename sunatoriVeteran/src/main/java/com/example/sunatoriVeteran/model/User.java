@@ -40,6 +40,12 @@ public class User {
     @Column(columnDefinition = "text")
     private String verificationMessage;
 
+    @Column(columnDefinition = "boolean default false")
+    private boolean isEmailVerified = false;
+
+    @Column(columnDefinition = "varchar(10)")
+    private String emailVerificationCode;
+
     // 1. Порожній конструктор
     public User() {
     }
@@ -122,5 +128,17 @@ public class User {
     }
     public void setVerificationMessage(String verificationMessage) {
         this.verificationMessage = verificationMessage;
+    }
+    public boolean isEmailVerified() {
+        return isEmailVerified;
+    }
+    public void setEmailVerified(boolean emailVerified) {
+        isEmailVerified = emailVerified;
+    }
+    public String getEmailVerificationCode() {
+        return emailVerificationCode;
+    }
+    public void setEmailVerificationCode(String emailVerificationCode) {
+        this.emailVerificationCode = emailVerificationCode;
     }
 }

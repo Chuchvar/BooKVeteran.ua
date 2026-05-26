@@ -10,10 +10,11 @@ import { Link } from 'react-router-dom'
 import { authService } from '../../services/auth.service'
 import { IUser } from '../../types/user.type'
 import { PAGES } from '../../constants/url.constants'
+import { FaEye, FaEyeSlash } from 'react-icons/fa'
 
 declare global {
 	interface Window {
-		google?: any;
+		google?: unknown;
 	}
 }
 
@@ -22,6 +23,8 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const Login: React.FC = () => {
 	const navigate = useNavigate()
 	const [isLoading, setIsLoading] = useState(false)
+	const [showPassword, setShowPassword] = useState(false)
+	const [rememberMe, setRememberMe] = useState(true)
 
 	const {
 		register,
@@ -39,20 +42,25 @@ const Login: React.FC = () => {
 		onSuccess(data) {
 			toast.success('Log in Successfully')
 			if (data.token) {
-			  window.localStorage.setItem("jwt", data.token);
+			  if (rememberMe) {
+			    window.localStorage.setItem("jwt", data.token);
+			  } else {
+			    window.sessionStorage.setItem("jwt", data.token);
+			  }
 			}
       		navigate(PAGES.PROFILE)
 			reset()
 		},
-		onError(error: any) {
-			toast.error(error.response?.data?.error || 'Помилка з\'єднання з сервером')
+		onError(error: unknown) {
+			const err = error as { response?: { data?: { error?: string } } };
+			toast.error(err.response?.data?.error || 'Помилка з\'єднання з сервером')
 		},
 		onSettled() {
 			setIsLoading(false)
 		},
 	})
 
-	const handleGoogleCallback = async (response: any) => {
+	const handleGoogleCallback = async (response: { credential?: string }) => {
 		try {
 			setIsLoading(true)
 			const data = await authService.googleLogin(response.credential)
@@ -61,8 +69,9 @@ const Login: React.FC = () => {
 			}
 			toast.success('Вхід через Google успішний!')
 			navigate(PAGES.PROFILE)
-		} catch (error: any) {
-			toast.error(error.response?.data?.error || 'Помилка входу через Google')
+		} catch (error: unknown) {
+			const err = error as { response?: { data?: { error?: string } } };
+			toast.error(err.response?.data?.error || 'Помилка входу через Google')
 		} finally {
 			setIsLoading(false)
 		}
@@ -81,7 +90,7 @@ const Login: React.FC = () => {
 				})
 				window.google.accounts.id.renderButton(
 					document.getElementById('google-signin-btn-login'),
-					{ theme: 'outline', size: 'large', width: '100%', text: 'signin_with' }
+					{ theme: 'filled_black', size: 'large', type: 'standard', shape: 'pill', text: 'signin_with' }
 				)
 			}
 		}
@@ -89,6 +98,7 @@ const Login: React.FC = () => {
 		return () => {
 			document.body.removeChild(script)
 		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
 	const onSubmit = (data: IUser) => {
@@ -157,16 +167,24 @@ const Login: React.FC = () => {
 									})}
 									className={style.input_field}
 									placeholder=' '
-									type='password'
+									type={showPassword ? 'text' : 'password'}
 								/>
 
 								<label htmlFor='password' className={style.label}>
 									Password
 								</label>
+								<div className={style.eye_icon} onClick={() => setShowPassword(!showPassword)}>
+									{showPassword ? <FaEyeSlash /> : <FaEye />}
+								</div>
 							</div>
 							<p className={style.error}>
 								{errors.password ? errors.password.message : ''}
 							</p>
+
+							<label className={style.remember_me}>
+								<input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
+								Запам'ятати мене
+							</label>
 
 							<button
 								type='submit'
